@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mini Minecraft with Tabs</title>
+<style>
+  body {
+    margin: 0;
+    font-family: sans-serif;
+    background-color: #87ceeb;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #toolbar {
+    display: flex;
+    justify-content: center;
+    margin: 10px 0;
+  }
+  .tab {
+    width: 50px;
+    height: 50px;
+    border: 2px solid #333;
+    margin: 0 5px;
+    background-color: #ccc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 18px;
+  }
+  .tab.selected {
+    border-color: yellow;
+  }
+  canvas {
+    border: 2px solid #333;
+    background-color: #87ceeb;
+  }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <div class="tab selected" data-block="1">G</div>
+  <div class="tab" data-block="2">D</div>
+  <div class="tab" data-block="3">S</div>
+  <div class="tab" data-block="0">E</div>
+</div>
+
+<canvas id="game" width="640" height="480"></canvas>
+
+<script>
+// ----- Game Settings -----
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const TILE_SIZE = 32;
+const WORLD_WIDTH = 20;
+const WORLD_HEIGHT = 15;
+
+// Block types
+const BLOCKS = {
+  0: null, // empty
+  1: "https://i.imgur.com/Ix6rKyv.png", // grass
+  2: "https://i.imgur.com/l3F6x7Z.png", // dirt
+  3: "https://i.imgur.com/8Zi6gkT.png"  // stone
+};
+
+// Load images
+let images = {};
+for (let key in BLOCKS) {
+  if (BLOCKS[key]) {
+    images[key] = new Image();
+    images[key].src = BLOCKS[key];
+  }
+}
+
+// ----- World & Player -----
+let world = Array.from({ length: WORLD_WIDTH }, () => Array(WORLD_HEIGHT).fill(0));
+let player = { x: 5, y: 5, size: 28, speed: 4, dx: 0, dy: 0 };
+
+// Fill some blocks randomly
+for (let x = 0; x < WORLD_WIDTH; x++) {
+  for (let y = WORLD_HEIGHT - 3; y < WORLD_HEIGHT; y++) {
+    world[x][y] = y === WORLD_HEIGHT - 3 ? 1 : 2;
+  }
+}
+
+// ----- Controls -----
+let keys = {};
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+// ----- Toolbar (Tabs) -----
+let selectedBlock = 1; // default grass
+const tabs = document.querySelectorAll(".tab");
+tabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    tabs.forEach(t => t.classList.remove("selected"));
+    tab.classList.add("selected");
+    selectedBlock = parseInt(tab.dataset.block);
+  });
+});
+
+// ----- Mouse Block Placement -----
+canvas.addEventListener("click", e => {
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX - rect.left) / TILE_SIZE);
+  const y = Math.floor((e.clientY - rect.top) / TILE_SIZE);
+  if (world[x] && world[x][y] !== undefined) {
+    if (selectedBlock === 0) {
+      world[x][y] = 0; // erase block
+    } else {
+      world[x][y] = selectedBlock; // place selected block
+    }
+  }
+});
+
+// ----- Game Loop -----
+function update() {
+  // Smooth movement
+  player.dx = 0; player.dy = 0;
+  if (keys["w"]) player.dy = -player.speed;
+  if (keys["s"]) player.dy = player.speed;
+  if (keys["a"]) player.dx = -player.speed;
+  if (keys["d"]) player.dx = player.speed;
+
+  player.x += player.dx / TILE_SIZE;
+  player.y += player.dy / TILE_SIZE;
+
+  if (player.x < 0) player.x = 0;
+  if (player.y < 0) player.y = 0;
+  if (player.x > WORLD_WIDTH - 1) player.x = WORLD_WIDTH - 1;
+  if (player.y > WORLD_HEIGHT - 1) player.y = WORLD_HEIGHT - 1;
+
+  draw();
+  requestAnimationFrame(update);
+}
+
+// ----- Draw Function -----
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw blocks
+  for (let x = 0; x < WORLD_WIDTH; x++) {
+    for (let y = 0; y < WORLD_HEIGHT; y++) {
+      if (world[x][y] !== 0) {
+        ctx.drawImage(images[world[x][y]], x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      }
+      ctx.strokeStyle = "#aaa";
+      ctx.strokeRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+    }
+  }
+
+  // Draw player
+  ctx.fillStyle = "blue";
+  ctx.fillRect(player.x * TILE_SIZE + 2, player.y * TILE_SIZE + 2, player.size, player.size);
+}
+
+// Start game
+update();
+</script>
+
+</body>
+</html>
